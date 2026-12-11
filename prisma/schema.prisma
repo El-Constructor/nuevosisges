@@ -1,0 +1,102 @@
+// Sistema de gestión de Elco Editores.
+// Etapa 0: usuarios, niveles de permiso, sesiones, control horario e historial de cambios.
+// Convenciones: tablas y campos en español, en singular; fechas en UTC.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Nivel de usuario: qué secciones ve y qué permisos especiales tiene.
+model Nivel {
+  id        Int       @id @default(autoincrement())
+  nombre    String    @unique
+  /// Claves de las secciones del menú que puede ver (ver src/lib/permisos.ts).
+  secciones String[]
+  /// Permisos especiales: cambiar precios, unir contactos, anular OP, descuento sin tope.
+  permisos  String[]
+  usuarios  Usuario[]
+  creadoEn  DateTime  @default(now())
+
+  @@map("nivel")
+}
+
+model Usuario {
+  id               Int             @id @default(autoincrement())
+  /// Nombre de usuario para ingresar, en mayúsculas (como en SisGes).
+  login            String          @unique
+  nombre           String
+  /// Contraseña cifrada con bcrypt. Nunca se guarda la contraseña en texto.
+  claveHash        String
+  /// true cuando la contraseña es provisoria y hay que cambiarla al ingresar.
+  debeCambiarClave Boolean         @default(true)
+  activo           Boolean         @default(true)
+  nivel            Nivel           @relation(fields: [nivelId], references: [id])
+  nivelId          Int
+  sesiones         Sesion[]
+  accesos          RegistroAcceso[]
+  cambios          Cambio[]
+  creadoEn         DateTime        @default(now())
+  actualizadoEn    DateTime        @updatedAt
+
+  @@map("usuario")
+}
+
+/// Sesión abierta en un navegador. El token solo se guarda cifrado (SHA-256).
+model Sesion {
+  id         Int       @id @default(autoincrement())
+  tokenHash  String    @unique
+  usuario    Usuario   @relation(fields: [usuarioId], references: [id])
+  usuarioId  Int
+  equipo     String?
+  creadaEn   DateTime  @default(now())
+  expiraEn   DateTime
+  cerradaEn  DateTime?
+
+  @@index([usuarioId])
+  @@map("sesion")
+}
+
+enum AccionAcceso {
+  INICIO
+  CIERRE
+  FALLIDO
+}
+
+/// Control horario: cada inicio y cierre de sesión, y los intentos fallidos.
+model RegistroAcceso {
+  id        Int          @id @default(autoincrement())
+  usuario   Usuario?     @relation(fields: [usuarioId], references: [id])
+  usuarioId Int?
+  /// Login escrito en el intento (sirve para intentos con un usuario que no existe).
+  login     String
+  accion    AccionAcceso
+  equipo    String?
+  fecha     DateTime     @default(now())
+
+  @@index([usuarioId, fecha])
+  @@index([login, fecha])
+  @@map("registro_acceso")
+}
+
+/// Historial de cambios: quién cambió qué dato, cuándo, y el valor anterior y el nuevo.
+model Cambio {
+  id        Int      @id @default(autoincrement())
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+  usuarioId Int?
+  /// Qué se cambió, por ejemplo "usuario" o "contacto".
+  entidad   String
+  entidadId String
+  /// alta, modificacion, baja, union, etc.
+  accion    String
+  /// Lista de { campo, antes, despues }.
+  detalle   Json
+  fecha     DateTime @default(now())
+
+  @@index([entidad, entidadId])
+  @@map("cambio")
+}

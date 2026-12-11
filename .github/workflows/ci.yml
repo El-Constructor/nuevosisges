@@ -1,0 +1,45 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sisges
+          POSTGRES_PASSWORD: sisges_ci
+          POSTGRES_DB: sisges_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U sisges"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://sisges:sisges_ci@localhost:5432/sisges_test
+      TEST_DATABASE_URL: postgresql://sisges:sisges_ci@localhost:5432/sisges_test
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npm run typecheck
+      - name: Estilo
+        run: npm run lint
+      - name: Pruebas
+        run: npm test
+      - name: Compilación
+        run: npm run build
