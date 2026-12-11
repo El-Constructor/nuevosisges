@@ -8,6 +8,7 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { NIVELES_INICIALES } from '../src/lib/permisos';
+import { GRUPOS_FIJOS } from '../src/lib/contactos/etiquetas';
 import { cifrarClave, generarClaveProvisoria, problemaConClave } from '../src/lib/clave';
 
 const db = new PrismaClient();
@@ -17,6 +18,20 @@ async function main() {
     await db.nivel.upsert({ where: { nombre: n.nombre }, update: {}, create: n });
   }
   console.log(`Niveles: ${NIVELES_INICIALES.map((n) => n.nombre).join(', ')}.`);
+
+  for (const g of GRUPOS_FIJOS) {
+    await db.grupo.upsert({ where: { nombre: g.nombre }, update: { fijo: true }, create: { ...g, fijo: true } });
+  }
+  console.log(`Grupos fijos: ${GRUPOS_FIJOS.map((g) => g.nombre).join(', ')}.`);
+
+  // Productores de hoy. La comisión de Elco es opcional: arranca apagada.
+  const productores = [
+    { nombre: 'Gerencia', generaComision: false },
+    { nombre: 'Romina', generaComision: true },
+    { nombre: 'Elco', generaComision: false },
+  ];
+  for (const p of productores) await db.productor.upsert({ where: { nombre: p.nombre }, update: {}, create: p });
+  console.log(`Productores: ${productores.map((p) => p.nombre).join(', ')}.`);
 
   const login = (process.env.SEED_ADMIN_LOGIN ?? '').trim().toUpperCase();
   if (!login) {

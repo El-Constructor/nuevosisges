@@ -11,7 +11,7 @@ Sistema de gestión de **Elco Editores** (El Constructor y Área Urbana). Reempl
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0 | Base: ingreso seguro, usuarios, niveles, control horario, historial de cambios | ✅ hecha |
-| 1 | Contactos (ficha única, roles, grupos, duplicados) y migración desde SisGes | pendiente |
+| 1 | Contactos (ficha única, roles, grupos, duplicados) y migración desde SisGes | ✅ hecha (falta correr la importación real) |
 | 2 | Publicidad: tarifario, OP, planilla de edición | pendiente |
 | 3 | Suscripciones y expedición | pendiente |
 | 4 | Colppy: facturación y cobranzas | pendiente |
@@ -25,6 +25,26 @@ Sistema de gestión de **Elco Editores** (El Constructor y Área Urbana). Reempl
 - **Niveles:** Gerencia, Administración general, Administración, Ventas y Suscripciones. Cada nivel define qué secciones del menú se ven y qué permisos especiales tiene: cambiar precios, unir duplicados, anular OP, descuento sin tope y administrar usuarios.
 - **Control horario:** primer ingreso, última salida y tiempo de cada persona por día, por mes. Quien no administra usuarios ve solo sus propios registros.
 - **Historial:** todo cambio en usuarios y niveles queda registrado (quién, cuándo, antes y después).
+
+## Qué hay en la etapa 1
+
+- **Contactos:** una sola ficha por empresa o persona, con tipo de cliente (publicidad, suscriptor, agencia), grupos, productor, forma de entrega y ejemplares por acuerdo. Búsqueda por nombre, código o CUIT, que también encuentra nombres escritos distinto.
+- **Documento:** anunciantes y agencias, CUIT obligatorio; suscriptores, CUIT, CUIL o DNI; prospectos, opcional. Se valida el dígito verificador.
+- **Duplicados:** mismo documento o mismo nombre → "ESTE CONTACTO YA EXISTE", no deja seguir. Nombre parecido con otro CUIT → pide confirmar. El aviso aparece mientras se escribe. "Revisar duplicados" lista los pares ya cargados y permite unirlos (permiso "Unir contactos duplicados").
+- **Eliminar:** solo fichas sin movimientos. Todo cambio queda en el historial de la ficha.
+- **Grupos:** alta, renombrar, borrar vacíos y unir (renombrando uno con el nombre de otro). PROSPECTOS, COLABORADORES y ACUERDOS CÁMARAS son fijos.
+
+## Importar contactos desde SisGes
+
+No se importa todo: solo los contactos con actividad reciente. El criterio se elige al correr la importación.
+
+1. En el servidor de SisGes, copiar la carpeta `scripts/sisges` y ejecutar `exportar-sisges.bat` (solo lee la base). Deja 4 archivos en `scripts/sisges/exportacion`. **Tienen datos de clientes: no mandarlos por mail ni subirlos a GitHub.**
+2. Copiar esa carpeta a la máquina del sistema nuevo y ver el informe, sin importar nada:
+   ```bash
+   npm run importar:sisges -- --carpeta ruta/a/exportacion --desde 2023-01-01
+   ```
+   Trae los contactos con órdenes (de publicidad o suscripción) desde esa fecha, los dados de alta desde esa fecha y los de PROSPECTOS, COLABORADORES y ACUERDOS CÁMARAS. `--sin-altas` y `--sin-grupos` los dejan afuera.
+3. Si el informe está bien, repetir con `--confirmar`. Se puede volver a correr: lo ya importado no se toca.
 
 ## Para programar
 

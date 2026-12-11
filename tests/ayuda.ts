@@ -4,7 +4,7 @@ import { cifrarClave } from '@/lib/clave';
 
 /** Vacía la base de pruebas y vuelve a cargar los niveles iniciales. */
 export async function baseLimpia() {
-  await db.$executeRawUnsafe('TRUNCATE cambio, registro_acceso, sesion, usuario, nivel RESTART IDENTITY CASCADE');
+  await db.$executeRawUnsafe('TRUNCATE contacto_grupo, contacto, grupo, productor, cambio, registro_acceso, sesion, usuario, nivel RESTART IDENTITY CASCADE');
   for (const n of NIVELES_INICIALES) await db.nivel.create({ data: n });
 }
 

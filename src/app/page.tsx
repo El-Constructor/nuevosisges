@@ -5,7 +5,7 @@ import { SECCIONES, puedeVer } from '@/lib/permisos';
 import { Barra } from '@/components/Barra';
 
 /** Secciones ya construidas. El resto se muestra como "próximamente" hasta su etapa. */
-const DISPONIBLES = new Set<string>(['utilidades']);
+const DISPONIBLES = new Set<string>(['utilidades', 'contactos']);
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const usuario = await requerirUsuario();

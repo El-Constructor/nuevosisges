@@ -1,5 +1,6 @@
 // Sistema de gestión de Elco Editores.
 // Etapa 0: usuarios, niveles de permiso, sesiones, control horario e historial de cambios.
+// Etapa 1: contactos, grupos y productores.
 // Convenciones: tablas y campos en español, en singular; fechas en UTC.
 
 generator client {
@@ -26,36 +27,38 @@ model Nivel {
 }
 
 model Usuario {
-  id               Int             @id @default(autoincrement())
+  id                   Int              @id @default(autoincrement())
   /// Nombre de usuario para ingresar, en mayúsculas (como en SisGes).
-  login            String          @unique
-  nombre           String
+  login                String           @unique
+  nombre               String
   /// Contraseña cifrada con bcrypt. Nunca se guarda la contraseña en texto.
-  claveHash        String
+  claveHash            String
   /// true cuando la contraseña es provisoria y hay que cambiarla al ingresar.
-  debeCambiarClave Boolean         @default(true)
-  activo           Boolean         @default(true)
-  nivel            Nivel           @relation(fields: [nivelId], references: [id])
-  nivelId          Int
-  sesiones         Sesion[]
-  accesos          RegistroAcceso[]
-  cambios          Cambio[]
-  creadoEn         DateTime        @default(now())
-  actualizadoEn    DateTime        @updatedAt
+  debeCambiarClave     Boolean          @default(true)
+  activo               Boolean          @default(true)
+  nivel                Nivel            @relation(fields: [nivelId], references: [id])
+  nivelId              Int
+  sesiones             Sesion[]
+  accesos              RegistroAcceso[]
+  cambios              Cambio[]
+  contactosCreados     Contacto[]       @relation("ContactoCreadoPor")
+  contactosModificados Contacto[]       @relation("ContactoModificadoPor")
+  creadoEn             DateTime         @default(now())
+  actualizadoEn        DateTime         @updatedAt
 
   @@map("usuario")
 }
 
 /// Sesión abierta en un navegador. El token solo se guarda cifrado (SHA-256).
 model Sesion {
-  id         Int       @id @default(autoincrement())
-  tokenHash  String    @unique
-  usuario    Usuario   @relation(fields: [usuarioId], references: [id])
-  usuarioId  Int
-  equipo     String?
-  creadaEn   DateTime  @default(now())
-  expiraEn   DateTime
-  cerradaEn  DateTime?
+  id        Int       @id @default(autoincrement())
+  tokenHash String    @unique
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id])
+  usuarioId Int
+  equipo    String?
+  creadaEn  DateTime  @default(now())
+  expiraEn  DateTime
+  cerradaEn DateTime?
 
   @@index([usuarioId])
   @@map("sesion")
@@ -99,4 +102,122 @@ model Cambio {
 
   @@index([entidad, entidadId])
   @@map("cambio")
+}
+
+// ───────────────────────── Etapa 1: contactos ─────────────────────────
+
+enum TipoDocumento {
+  CUIT
+  CUIL
+  DNI
+}
+
+enum CondicionIva {
+  RESPONSABLE_INSCRIPTO
+  MONOTRIBUTO
+  EXENTO
+  CONSUMIDOR_FINAL
+}
+
+/// Para qué se usa el contacto. Un contacto puede tener varios roles.
+enum RolContacto {
+  PUBLICIDAD
+  SUSCRIPTOR
+  AGENCIA
+}
+
+enum FormaEntrega {
+  MOTO
+  CORREO
+  GESTIONES_GLOBALES
+}
+
+/// Quien cierra la venta. Hoy: Gerencia, Romina y Elco.
+model Productor {
+  id             Int        @id @default(autoincrement())
+  nombre         String     @unique
+  /// Si genera comisión (Gerencia no; Elco es opcional).
+  generaComision Boolean    @default(false)
+  /// Porcentaje de comisión sobre lo cobrado en el mes.
+  porcentaje     Decimal    @default(15) @db.Decimal(5, 2)
+  activo         Boolean    @default(true)
+  contactos      Contacto[]
+  creadoEn       DateTime   @default(now())
+
+  @@map("productor")
+}
+
+/// Ficha única de una empresa o persona: anunciante, suscriptor, agencia o envío por gentileza.
+model Contacto {
+  id                Int             @id @default(autoincrement())
+  /// Código de cliente (el de SisGes para los importados).
+  codigo            String?         @unique
+  razonSocial       String
+  /// Razón social normalizada (sin tildes, S.A., S.R.L., etc.) para buscar y detectar duplicados.
+  claveNombre       String
+  tipoDocumento     TipoDocumento?
+  /// Solo números.
+  documento         String?
+  /// Parte central del documento (el DNI dentro del CUIT/CUIL) para detectar duplicados.
+  documentoBase     String?
+  condicionIva      CondicionIva?
+  roles             RolContacto[]
+  titular           String?
+  prefijo           String?
+  cargo             String?
+  domicilio         String?
+  codigoPostal      String?
+  localidad         String?
+  provincia         String?
+  telefono          String?
+  email             String?
+  emailFactura      String?
+  web               String?
+  observaciones     String?
+  /// Ejemplares que recibe (cámaras con acuerdo: uno por asociado).
+  ejemplares        Int             @default(1)
+  formaEntrega      FormaEntrega    @default(CORREO)
+  productor         Productor?      @relation(fields: [productorId], references: [id])
+  productorId       Int?
+  activo            Boolean         @default(true)
+  grupos            ContactoGrupo[]
+  /// Trazabilidad con SisGes: C_IDCON y los CL_ID de la tabla CLIENTES.
+  sisgesIdContacto  Int?            @unique
+  sisgesIdsCliente  Int[]
+  /// Órdenes de publicidad y de suscripción que tenía en SisGes. Si tiene, no se puede eliminar.
+  movimientosSisges Int             @default(0)
+  creadoEn          DateTime        @default(now())
+  creadoPor         Usuario?        @relation("ContactoCreadoPor", fields: [creadoPorId], references: [id])
+  creadoPorId       Int?
+  actualizadoEn     DateTime        @updatedAt
+  actualizadoPor    Usuario?        @relation("ContactoModificadoPor", fields: [actualizadoPorId], references: [id])
+  actualizadoPorId  Int?
+
+  @@index([claveNombre])
+  @@index([documentoBase])
+  @@map("contacto")
+}
+
+/// Grupos (las "actividades" de SisGes): PROSPECTOS, COLABORADORES, ACUERDOS CÁMARAS, rubros, etc.
+model Grupo {
+  id          Int             @id @default(autoincrement())
+  nombre      String          @unique
+  descripcion String?
+  /// Grupos que usa el sistema (expedición): no se pueden renombrar ni borrar.
+  fijo        Boolean         @default(false)
+  contactos   ContactoGrupo[]
+  creadoEn    DateTime        @default(now())
+
+  @@map("grupo")
+}
+
+model ContactoGrupo {
+  contacto   Contacto @relation(fields: [contactoId], references: [id], onDelete: Cascade)
+  contactoId Int
+  grupo      Grupo    @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+  grupoId    Int
+
+  @@id([contactoId, grupoId])
+  @@index([grupoId])
+  @@map("contacto_grupo")
 }

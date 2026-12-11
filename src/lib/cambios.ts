@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 
 export type DetalleCambio = { campo: string; antes: string | null; despues: string | null };
 
-const texto = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : Array.isArray(v) ? v.join(', ') : String(v));
+const texto = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : Array.isArray(v) ? (v.length ? v.join(', ') : null) : String(v));
 
 /**
  * Compara dos versiones de un registro y devuelve los campos que cambiaron,
