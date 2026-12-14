@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "productor" ADD COLUMN     "suscCobranza" DECIMAL(5,2) NOT NULL DEFAULT 0,
+ADD COLUMN     "suscDebito" DECIMAL(5,2) NOT NULL DEFAULT 0,
+ADD COLUMN     "suscVenta" DECIMAL(5,2) NOT NULL DEFAULT 0;

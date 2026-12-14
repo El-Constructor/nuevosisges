@@ -12,7 +12,7 @@ Sistema de gestión de **Elco Editores** (El Constructor y Área Urbana). Reempl
 |---|---|---|
 | 0 | Base: ingreso seguro, usuarios, niveles, control horario, historial de cambios | ✅ hecha |
 | 1 | Contactos (ficha única, roles, grupos, duplicados) y migración desde SisGes | ✅ hecha (falta correr la importación real) |
-| 2 | Publicidad: tarifario, OP, planilla de edición | pendiente |
+| 2 | Publicidad: tarifario, OP, planilla de edición | ✅ hecha |
 | 3 | Suscripciones y expedición | en curso: planes, suscripciones e importación de la planilla |
 | 4 | Colppy: facturación y cobranzas | pendiente |
 | 5 | Comisiones y mailing | pendiente |
@@ -33,6 +33,17 @@ Sistema de gestión de **Elco Editores** (El Constructor y Área Urbana). Reempl
 - **Duplicados:** mismo documento o mismo nombre → "ESTE CONTACTO YA EXISTE", no deja seguir. Nombre parecido con otro CUIT → pide confirmar. El aviso aparece mientras se escribe. "Revisar duplicados" lista los pares ya cargados y permite unirlos (permiso "Unir contactos duplicados").
 - **Eliminar:** solo fichas sin movimientos. Todo cambio queda en el historial de la ficha.
 - **Grupos:** alta, renombrar, borrar vacíos y unir (renombrando uno con el nombre de otro). PROSPECTOS, COLABORADORES y ACUERDOS CÁMARAS son fijos.
+
+## Qué hay en la etapa 2
+
+- **Nueva OP:** cliente (solo activos de Publicidad, con CUIT), productor, condición de pago (contado, cuotas con 2 o 3 vencimientos, contrapublicación, sin cargo) y agencia (SI-AGE). Un aviso se carga en varias ediciones a la vez. El precio sale de la lista vigente (Quincenal o Especiales según la edición, Área Urbana, Online); par o impar en El Constructor; por módulo; insert de Área Urbana con +20 % cada 2 páginas. IVA 10,5 %.
+- **Controles:** tope de descuento 15 % (sin tope con el permiso «Descuento sin tope»), destacados que se venden una sola vez por edición, banners fijos exclusivos y rotativos hasta 3 por mes. Si una edición se pasa de páginas o ya cerró, avisa pero deja guardar.
+- **Órdenes:** listado, detalle para imprimir y anulación con motivo (permiso «Anular una OP»). La OP anulada libera sus espacios.
+- **Planilla de edición:** ocupación, módulos, importe, avisos, resumen por productor y por tipo de aviso, y copiar para Excel.
+- **Ediciones y fechas:** diciembre de 2026 y calendario 2027 cargados (especiales «a confirmar»), con feriados marcados. Se agregan y modifican desde la pantalla.
+- **Tarifario:** versiones con fecha de vigencia; nueva versión con aumento redondeado a $ 1.000; los precios de una versión se corrigen mientras ninguna OP la use (permiso «Cambiar precios»).
+- **Productores:** comisión de publicidad y de suscripciones (venta, cobranza y débito), activar y desactivar.
+- **Numeración de OP:** para seguir la de SisGes, `OP_PROXIMO_NUMERO=<número> npm run db:seed`.
 
 ## Importar contactos desde SisGes
 

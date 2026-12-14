@@ -205,7 +205,9 @@ export async function motivoNoEliminar(id: number): Promise<string | null> {
   if (c.movimientosSisges > 0) return `No se puede eliminar: tiene ${c.movimientosSisges} órdenes en SisGes. Podés marcarlo como inactivo.`;
   const suscripciones = await db.suscripcion.count({ where: { contactoId: id } });
   if (suscripciones > 0) return `No se puede eliminar: tiene ${suscripciones === 1 ? 'una suscripción' : `${suscripciones} suscripciones`}. Podés marcarlo como inactivo.`;
-  // Etapas siguientes: OP y cuenta corriente también impiden eliminar.
+  const ordenes = await db.ordenPublicidad.count({ where: { OR: [{ clienteId: id }, { agenciaId: id }] } });
+  if (ordenes > 0) return `No se puede eliminar: tiene ${ordenes === 1 ? 'una orden de publicidad' : `${ordenes} órdenes de publicidad`}. Podés marcarlo como inactivo.`;
+  // Etapa de Colppy: la cuenta corriente también impide eliminar.
   return null;
 }
 
@@ -242,6 +244,8 @@ export async function unirContactos(conservarId: number, eliminarId: number, usu
 
   await db.$transaction(async (tx) => {
     await tx.suscripcion.updateMany({ where: { contactoId: x.id }, data: { contactoId: k.id } });
+    await tx.ordenPublicidad.updateMany({ where: { clienteId: x.id }, data: { clienteId: k.id } });
+    await tx.ordenPublicidad.updateMany({ where: { agenciaId: x.id }, data: { agenciaId: k.id } });
     await tx.contacto.delete({ where: { id: x.id } });
     await tx.contacto.update({
       where: { id: k.id },

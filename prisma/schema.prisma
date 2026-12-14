@@ -1,6 +1,7 @@
 // Sistema de gestión de Elco Editores.
 // Etapa 0: usuarios, niveles de permiso, sesiones, control horario e historial de cambios.
 // Etapa 1: contactos, grupos y productores.
+// Etapa 2: publicidad (medidas, tarifario, ediciones, órdenes y avisos).
 // Etapa 3 (adelantada): planes y suscripciones, para importar los suscriptores actuales.
 // Convenciones: tablas y campos en español, en singular; fechas en UTC.
 
@@ -28,24 +29,25 @@ model Nivel {
 }
 
 model Usuario {
-  id                   Int              @id @default(autoincrement())
+  id                   Int               @id @default(autoincrement())
   /// Nombre de usuario para ingresar, en mayúsculas (como en SisGes).
-  login                String           @unique
+  login                String            @unique
   nombre               String
   /// Contraseña cifrada con bcrypt. Nunca se guarda la contraseña en texto.
   claveHash            String
   /// true cuando la contraseña es provisoria y hay que cambiarla al ingresar.
-  debeCambiarClave     Boolean          @default(true)
-  activo               Boolean          @default(true)
-  nivel                Nivel            @relation(fields: [nivelId], references: [id])
+  debeCambiarClave     Boolean           @default(true)
+  activo               Boolean           @default(true)
+  nivel                Nivel             @relation(fields: [nivelId], references: [id])
   nivelId              Int
   sesiones             Sesion[]
   accesos              RegistroAcceso[]
   cambios              Cambio[]
-  contactosCreados     Contacto[]       @relation("ContactoCreadoPor")
-  contactosModificados Contacto[]       @relation("ContactoModificadoPor")
-  creadoEn             DateTime         @default(now())
-  actualizadoEn        DateTime         @updatedAt
+  contactosCreados     Contacto[]        @relation("ContactoCreadoPor")
+  contactosModificados Contacto[]        @relation("ContactoModificadoPor")
+  creadoEn             DateTime          @default(now())
+  actualizadoEn        DateTime          @updatedAt
+  ordenesCargadas      OrdenPublicidad[]
 
   @@map("usuario")
 }
@@ -135,25 +137,30 @@ enum FormaEntrega {
 
 /// Quien cierra la venta. Hoy: Gerencia, Romina y Elco.
 model Productor {
-  id             Int           @id @default(autoincrement())
-  nombre         String        @unique
+  id             Int               @id @default(autoincrement())
+  nombre         String            @unique
   /// Si genera comisión (Gerencia no; Elco es opcional).
-  generaComision Boolean       @default(false)
+  generaComision Boolean           @default(false)
   /// Porcentaje de comisión sobre lo cobrado en el mes.
-  porcentaje     Decimal       @default(15) @db.Decimal(5, 2)
-  activo         Boolean       @default(true)
+  porcentaje     Decimal           @default(15) @db.Decimal(5, 2)
+  /// Comisiones de suscripciones, sobre el precio final: venta y cobranza en cada renovación por transferencia; débito en cada cobro.
+  suscVenta      Decimal           @default(0) @db.Decimal(5, 2)
+  suscCobranza   Decimal           @default(0) @db.Decimal(5, 2)
+  suscDebito     Decimal           @default(0) @db.Decimal(5, 2)
+  activo         Boolean           @default(true)
   contactos      Contacto[]
   suscripciones  Suscripcion[]
-  creadoEn       DateTime      @default(now())
+  ordenes        OrdenPublicidad[]
+  creadoEn       DateTime          @default(now())
 
   @@map("productor")
 }
 
 /// Ficha única de una empresa o persona: anunciante, suscriptor, agencia o envío por gentileza.
 model Contacto {
-  id                Int             @id @default(autoincrement())
+  id                Int               @id @default(autoincrement())
   /// Código de cliente (el de SisGes para los importados).
-  codigo            String?         @unique
+  codigo            String?           @unique
   razonSocial       String
   /// Razón social normalizada (sin tildes, S.A., S.R.L., etc.) para buscar y detectar duplicados.
   claveNombre       String
@@ -177,23 +184,25 @@ model Contacto {
   web               String?
   observaciones     String?
   /// Ejemplares que recibe (cámaras con acuerdo: uno por asociado).
-  ejemplares        Int             @default(1)
-  formaEntrega      FormaEntrega    @default(CORREO)
-  productor         Productor?      @relation(fields: [productorId], references: [id])
+  ejemplares        Int               @default(1)
+  formaEntrega      FormaEntrega      @default(CORREO)
+  productor         Productor?        @relation(fields: [productorId], references: [id])
   productorId       Int?
-  activo            Boolean         @default(true)
+  activo            Boolean           @default(true)
   grupos            ContactoGrupo[]
   suscripciones     Suscripcion[]
+  ordenes           OrdenPublicidad[] @relation("OrdenCliente")
+  ordenesAgencia    OrdenPublicidad[] @relation("OrdenAgencia")
   /// Trazabilidad con SisGes: C_IDCON y los CL_ID de la tabla CLIENTES.
-  sisgesIdContacto  Int?            @unique
+  sisgesIdContacto  Int?              @unique
   sisgesIdsCliente  Int[]
   /// Órdenes de publicidad y de suscripción que tenía en SisGes. Si tiene, no se puede eliminar.
-  movimientosSisges Int             @default(0)
-  creadoEn          DateTime        @default(now())
-  creadoPor         Usuario?        @relation("ContactoCreadoPor", fields: [creadoPorId], references: [id])
+  movimientosSisges Int               @default(0)
+  creadoEn          DateTime          @default(now())
+  creadoPor         Usuario?          @relation("ContactoCreadoPor", fields: [creadoPorId], references: [id])
   creadoPorId       Int?
-  actualizadoEn     DateTime        @updatedAt
-  actualizadoPor    Usuario?        @relation("ContactoModificadoPor", fields: [actualizadoPorId], references: [id])
+  actualizadoEn     DateTime          @updatedAt
+  actualizadoPor    Usuario?          @relation("ContactoModificadoPor", fields: [actualizadoPorId], references: [id])
   actualizadoPorId  Int?
 
   @@index([claveNombre])
@@ -230,6 +239,7 @@ model ContactoGrupo {
 enum Producto {
   EL_CONSTRUCTOR
   AREA_URBANA
+  ONLINE
 }
 
 enum ModalidadPago {
@@ -298,4 +308,204 @@ model Suscripcion {
   @@index([vencimiento])
   @@index([contactoId])
   @@map("suscripcion")
+}
+
+// ───────────────────────── Publicidad ─────────────────────────
+
+enum TipoAviso {
+  COMUN
+  DESTACADO
+  AGRUPADOS
+  INFORMES
+  ONLINE
+}
+
+/// Espacio que se vende: "1 página", "Contratapa", "Banner home superior"…
+model Medida {
+  id          Int            @id @default(autoincrement())
+  producto    Producto
+  /// Clave fija dentro del producto (1p, mam, con, bhs…).
+  clave       String
+  nombre      String
+  tipoAviso   TipoAviso
+  /// Medida en cm o descripción corta.
+  descripcion String?
+  /// El Constructor: módulos de 6 × 4 cm que ocupa (1 página = 32). Si porModulo, se cobra por módulo.
+  modulos     Int            @default(0)
+  porModulo   Boolean        @default(false)
+  /// Área Urbana: fracción de página (1, 0,5, 0,25…).
+  fraccion    Decimal        @default(0) @db.Decimal(6, 3)
+  /// Insert de Área Urbana: hasta 4 páginas; +20 % cada 2 páginas extra.
+  insert      Boolean        @default(false)
+  /// Solo uno por edición (destacados).
+  unico       Boolean        @default(false)
+  /// Online: frecuencia (Mensual, Semanal, Por envío, Diaria), unidad (meses, semanas…) y cupo.
+  frecuencia  String?
+  unidad      String?
+  /// Banners que comparten espacio: el fijo es exclusivo; los rotativos, hasta 3 por mes.
+  grupoCupo   String?
+  fijo        Boolean        @default(false)
+  rotativo    Boolean        @default(false)
+  orden       Int            @default(0)
+  activa      Boolean        @default(true)
+  precios     PrecioMedida[]
+  avisos      Aviso[]
+
+  @@unique([producto, clave])
+  @@map("medida")
+}
+
+/// Las cuatro listas: Quincenal, Especiales, Área Urbana y Online.
+model ListaPrecios {
+  id        Int            @id @default(autoincrement())
+  clave     String         @unique
+  nombre    String
+  nota      String?
+  versiones VersionLista[]
+
+  @@map("lista_precios")
+}
+
+/// Precios vigentes desde una fecha. Cada OP usa la versión vigente a su fecha: las viejas conservan su precio.
+model VersionLista {
+  id          Int            @id @default(autoincrement())
+  lista       ListaPrecios   @relation(fields: [listaId], references: [id])
+  listaId     Int
+  desde       DateTime       @db.Date
+  descripcion String?
+  precios     PrecioMedida[]
+  avisos      Aviso[]
+  creadoEn    DateTime       @default(now())
+  creadoPorId Int?
+
+  @@unique([listaId, desde])
+  @@map("version_lista")
+}
+
+model PrecioMedida {
+  version     VersionLista @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  versionId   Int
+  medida      Medida       @relation(fields: [medidaId], references: [id])
+  medidaId    Int
+  /// Precio sin IVA. Vacío = a consultar. En El Constructor, el de página par.
+  precio      Decimal?     @db.Decimal(14, 2)
+  /// El Constructor: precio en página impar (si es distinto).
+  precioImpar Decimal?     @db.Decimal(14, 2)
+
+  @@id([versionId, medidaId])
+  @@map("precio_medida")
+}
+
+enum TipoEdicion {
+  QUINCENAL
+  ESPECIAL
+  AREA_URBANA
+}
+
+model Edicion {
+  id                   Int         @id @default(autoincrement())
+  producto             Producto
+  tipo                 TipoEdicion
+  nombre               String
+  /// Año de la publicación (127 para El Constructor en 2027) y número de edición.
+  anio                 Int?
+  numero               Int?
+  /// Día que sale. fechaAConfirmar = todavía no está definida (especiales).
+  fecha                DateTime    @db.Date
+  fechaAConfirmar      Boolean     @default(false)
+  cierre               DateTime?   @db.Date
+  armadoDesde          DateTime?   @db.Date
+  armadoHasta          DateTime?   @db.Date
+  paginasConPublicidad Int
+  paginasSinPublicidad Int         @default(0)
+  avisos               Aviso[]
+
+  @@index([fecha])
+  @@map("edicion")
+}
+
+model Feriado {
+  fecha  DateTime @id @db.Date
+  nombre String?
+
+  @@map("feriado")
+}
+
+enum CondicionPago {
+  CONTADO
+  /// Una factura con hasta 3 vencimientos.
+  CUOTAS
+  /// Vence el día que sale el aviso.
+  CONTRAPUBLICACION
+  /// No se factura ni genera comisión; cuenta para la ocupación.
+  SIN_CARGO
+}
+
+model OrdenPublicidad {
+  id              Int           @id @default(autoincrement())
+  numero          Int           @unique
+  fecha           DateTime      @db.Date
+  cliente         Contacto      @relation("OrdenCliente", fields: [clienteId], references: [id])
+  clienteId       Int
+  /// Si se factura a una agencia (SI-AGE).
+  agencia         Contacto?     @relation("OrdenAgencia", fields: [agenciaId], references: [id])
+  agenciaId       Int?
+  productor       Productor     @relation(fields: [productorId], references: [id])
+  productorId     Int
+  condicion       CondicionPago
+  cuotas          Int           @default(1)
+  observaciones   String?
+  anulada         Boolean       @default(false)
+  anuladaEn       DateTime?
+  motivoAnulacion String?
+  avisos          Aviso[]
+  creadoPor       Usuario?      @relation(fields: [creadoPorId], references: [id])
+  creadoPorId     Int?
+  creadoEn        DateTime      @default(now())
+
+  @@index([clienteId])
+  @@map("orden_publicidad")
+}
+
+enum Lado {
+  PAR
+  IMPAR
+}
+
+model Aviso {
+  id            Int             @id @default(autoincrement())
+  orden         OrdenPublicidad @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+  ordenId       Int
+  producto      Producto
+  edicion       Edicion?        @relation(fields: [edicionId], references: [id])
+  edicionId     Int?
+  medida        Medida          @relation(fields: [medidaId], references: [id])
+  medidaId      Int
+  version       VersionLista    @relation(fields: [versionId], references: [id])
+  versionId     Int
+  lado          Lado?
+  /// Módulos (por módulo) o unidades online (meses, semanas, envíos, días).
+  cantidad      Int             @default(1)
+  paginasInsert Int?
+  /// Online: primer mes (día 1).
+  periodo       DateTime?       @db.Date
+  /// Sin IVA. precioLista vacío = espacio a consultar (precio acordado).
+  precioLista   Decimal?        @db.Decimal(14, 2)
+  descuento     Decimal         @default(0) @db.Decimal(5, 2)
+  precio        Decimal         @db.Decimal(14, 2)
+  /// Lo que ocupa: módulos (El Constructor) y páginas.
+  modulos       Int             @default(0)
+  paginas       Decimal         @default(0) @db.Decimal(7, 3)
+
+  @@index([edicionId])
+  @@index([medidaId])
+  @@map("aviso")
+}
+
+/// Valores configurables (por ejemplo, el próximo número de OP al arrancar).
+model Parametro {
+  clave String @id
+  valor String
+
+  @@map("parametro")
 }

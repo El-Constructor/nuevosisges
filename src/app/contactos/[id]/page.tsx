@@ -15,12 +15,13 @@ export default async function Contacto({ params, searchParams }: { params: Promi
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const q = await searchParams;
-  const [c, opciones, historial, noEliminar, suscripciones] = await Promise.all([
+  const [c, opciones, historial, noEliminar, suscripciones, ordenes] = await Promise.all([
     contactoParaFicha(id),
     opcionesFicha(),
     db.cambio.findMany({ where: { entidad: 'contacto', entidadId: String(id) }, orderBy: { fecha: 'desc' }, take: 100, include: { usuario: { select: { login: true } } } }),
     motivoNoEliminar(id),
     db.suscripcion.findMany({ where: { contactoId: id }, include: { plan: true }, orderBy: { vencimiento: 'desc' } }),
+    db.ordenPublicidad.findMany({ where: { OR: [{ clienteId: id }, { agenciaId: id }] }, include: { avisos: { select: { precio: true } }, productor: { select: { nombre: true } } }, orderBy: { numero: 'desc' }, take: 50 }),
   ]);
   const hoy = hoyArgentina();
   if (!c) notFound();
@@ -47,6 +48,35 @@ export default async function Contacto({ params, searchParams }: { params: Promi
             {noEliminar ? <p className="muted chico">{noEliminar}</p> : <BotonEliminar id={c.id} nombre={c.razonSocial} />}
           </div>
         </section>
+
+        {(ordenes.length > 0 || c.roles.includes('PUBLICIDAD')) && (
+          <section className="panel">
+            <div className="fila" style={{ justifyContent: 'space-between' }}>
+              <h2>Órdenes de publicidad</h2>
+              {c.roles.includes('PUBLICIDAD') && c.activo && <Link className="boton" href={`/publicidad/op?cliente=${c.id}`}>Nueva OP para este cliente</Link>}
+            </div>
+            {ordenes.length === 0 ? <p className="muted chico" style={{ marginTop: 8 }}>Sin órdenes en el sistema nuevo.</p> : (
+              <div className="tabla" style={{ marginTop: 12 }}>
+                <table>
+                  <thead><tr><th>OP</th><th>Fecha</th><th>Rol</th><th>Productor</th><th className="n">Avisos</th><th className="n">Importe sin IVA</th><th></th></tr></thead>
+                  <tbody>
+                    {ordenes.map((o) => (
+                      <tr key={o.id}>
+                        <td><Link href={`/publicidad/op/${o.numero}`}>{o.numero}</Link></td>
+                        <td>{o.fecha.toISOString().slice(0, 10).split('-').reverse().join('/')}</td>
+                        <td className="chico">{o.clienteId === c.id ? 'Anunciante' : 'Agencia'}</td>
+                        <td className="chico">{o.productor.nombre}</td>
+                        <td className="n">{o.avisos.length}</td>
+                        <td className="n">$ {o.avisos.reduce((s, a) => s + Number(a.precio), 0).toLocaleString('es-AR')}</td>
+                        <td>{o.anulada && <span className="pill mal">Anulada</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
 
         {suscripciones.length > 0 && (
           <section className="panel">
