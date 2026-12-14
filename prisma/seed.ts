@@ -31,11 +31,13 @@ async function main() {
     { nombre: 'Gerencia', generaComision: false },
     { nombre: 'Romina', generaComision: true },
     { nombre: 'Elco', generaComision: false },
-    { nombre: 'Carolina', generaComision: true, suscVenta: 3, suscCobranza: 1, suscDebito: 4 }, // suscripciones
+    { nombre: 'Carolina', generaComision: true, vendePublicidad: false, vendeSuscripciones: true, suscVenta: 3, suscCobranza: 1, suscDebito: 4 }, // solo suscripciones
   ];
   for (const p of productores) await db.productor.upsert({ where: { nombre: p.nombre }, update: {}, create: p });
   // Si Carolina ya existía sin comisiones de suscripciones, se las pone (3 % venta, 1 % cobranza, 4 % débito).
   await db.productor.updateMany({ where: { nombre: 'Carolina', suscVenta: 0, suscCobranza: 0, suscDebito: 0 }, data: { suscVenta: 3, suscCobranza: 1, suscDebito: 4 } });
+  // Carolina no vende publicidad: no aparece en las OP.
+  await db.productor.updateMany({ where: { nombre: 'Carolina' }, data: { vendePublicidad: false, vendeSuscripciones: true } });
   console.log(`Productores: ${productores.map((p) => p.nombre).join(', ')}.`);
 
   for (const { precios, ...plan } of PLANES_INICIALES) {
@@ -77,10 +79,13 @@ async function main() {
   }
   console.log(`Ediciones nuevas: ${nuevas}.`);
   // Para seguir la numeración de OP de SisGes: OP_PROXIMO_NUMERO=13160 npm run db:seed
+  // La última OP de SisGes es la 13153: la primera del sistema nuevo es la 13154.
   if (process.env.OP_PROXIMO_NUMERO) {
     await db.parametro.upsert({ where: { clave: 'op.proximoNumero' }, update: { valor: process.env.OP_PROXIMO_NUMERO }, create: { clave: 'op.proximoNumero', valor: process.env.OP_PROXIMO_NUMERO } });
-    console.log(`Próxima OP: n.º ${process.env.OP_PROXIMO_NUMERO}.`);
+  } else {
+    await db.parametro.upsert({ where: { clave: 'op.proximoNumero' }, update: {}, create: { clave: 'op.proximoNumero', valor: '13154' } });
   }
+  console.log(`Próxima OP: n.º ${(await db.parametro.findUniqueOrThrow({ where: { clave: 'op.proximoNumero' } })).valor} (o la siguiente a la última cargada).`);
   for (const [f, nombre] of FERIADOS) await db.feriado.upsert({ where: { fecha: new Date(`${f}T00:00:00Z`) }, update: {}, create: { fecha: new Date(`${f}T00:00:00Z`), nombre } });
 
   const login = (process.env.SEED_ADMIN_LOGIN ?? '').trim().toUpperCase();

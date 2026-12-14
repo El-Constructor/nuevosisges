@@ -97,6 +97,7 @@ export async function guardarOrden(entrada: unknown, usuario: { id: number; sinT
   if (!cliente.documento) return { ok: false, error: `${cliente.razonSocial} no tiene CUIT: completalo en Contactos antes de hacer la OP.` };
   if (o.agenciaId && (!agencia || !agencia.activo || !agencia.roles.includes('AGENCIA'))) return { ok: false, error: 'La agencia tiene que estar activa y marcada como Agencia en Contactos.' };
   if (!productor || !productor.activo) return { ok: false, error: 'El productor no existe o está inactivo.' };
+  if (!productor.vendePublicidad) return { ok: false, error: `${productor.nombre} no vende publicidad.` };
 
   const medidas = new Map((await db.medida.findMany({ where: { id: { in: o.avisos.map((a) => a.medidaId) } } })).map((m) => [m.id, m]));
   const edicionIds = [...new Set(o.avisos.map((a) => a.edicionId).filter((x): x is number => !!x))];

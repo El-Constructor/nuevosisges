@@ -137,21 +137,24 @@ enum FormaEntrega {
 
 /// Quien cierra la venta. Hoy: Gerencia, Romina y Elco.
 model Productor {
-  id             Int               @id @default(autoincrement())
-  nombre         String            @unique
+  id                 Int               @id @default(autoincrement())
+  nombre             String            @unique
   /// Si genera comisión (Gerencia no; Elco es opcional).
-  generaComision Boolean           @default(false)
+  generaComision     Boolean           @default(false)
   /// Porcentaje de comisión sobre lo cobrado en el mes.
-  porcentaje     Decimal           @default(15) @db.Decimal(5, 2)
+  porcentaje         Decimal           @default(15) @db.Decimal(5, 2)
+  /// En qué vende: publicidad (aparece en las OP) y/o suscripciones. Carolina vende solo suscripciones.
+  vendePublicidad    Boolean           @default(true)
+  vendeSuscripciones Boolean           @default(false)
   /// Comisiones de suscripciones, sobre el precio final: venta y cobranza en cada renovación por transferencia; débito en cada cobro.
-  suscVenta      Decimal           @default(0) @db.Decimal(5, 2)
-  suscCobranza   Decimal           @default(0) @db.Decimal(5, 2)
-  suscDebito     Decimal           @default(0) @db.Decimal(5, 2)
-  activo         Boolean           @default(true)
-  contactos      Contacto[]
-  suscripciones  Suscripcion[]
-  ordenes        OrdenPublicidad[]
-  creadoEn       DateTime          @default(now())
+  suscVenta          Decimal           @default(0) @db.Decimal(5, 2)
+  suscCobranza       Decimal           @default(0) @db.Decimal(5, 2)
+  suscDebito         Decimal           @default(0) @db.Decimal(5, 2)
+  activo             Boolean           @default(true)
+  contactos          Contacto[]
+  suscripciones      Suscripcion[]
+  ordenes            OrdenPublicidad[]
+  creadoEn           DateTime          @default(now())
 
   @@map("productor")
 }

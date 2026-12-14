@@ -12,7 +12,7 @@ export async function datosNuevaOP(hoy: string) {
   const [clientes, agencias, productores, ediciones, medidas, listas, feriados, numero] = await Promise.all([
     db.contacto.findMany({ where: { activo: true, roles: { has: 'PUBLICIDAD' } }, orderBy: { razonSocial: 'asc' }, select: { id: true, razonSocial: true, documento: true, productorId: true, condicionIva: true, localidad: true, provincia: true, emailFactura: true, email: true } }),
     db.contacto.findMany({ where: { activo: true, roles: { has: 'AGENCIA' } }, orderBy: { razonSocial: 'asc' }, select: { id: true, razonSocial: true } }),
-    db.productor.findMany({ where: { activo: true }, orderBy: { nombre: 'asc' }, select: { id: true, nombre: true, generaComision: true, porcentaje: true } }),
+    db.productor.findMany({ where: { activo: true, vendePublicidad: true }, orderBy: { nombre: 'asc' }, select: { id: true, nombre: true, generaComision: true, porcentaje: true } }),
     db.edicion.findMany({ where: { fecha: { gte: desde } }, orderBy: { fecha: 'asc' } }),
     db.medida.findMany({ where: { activa: true }, orderBy: [{ producto: 'asc' }, { orden: 'asc' }] }),
     preciosVigentes(hoy),

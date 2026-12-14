@@ -82,6 +82,12 @@ describe('órdenes de publicidad', () => {
     expect([Number(a.precio), Number(a.descuento), Number(a.paginas)]).toEqual([0, 100, 0.5]);
   });
 
+  it('solo productores que venden publicidad', async () => {
+    const carolina = await db.productor.create({ data: { nombre: 'Carolina', vendePublicidad: false, vendeSuscripciones: true } });
+    const r = await guardarOrden(op([{ producto: 'EL_CONSTRUCTOR', edicionId: cat.quincenal.id, medidaId: await cat.medida('EL_CONSTRUCTOR', 'oc') }], { productorId: carolina.id }), yo, HOY);
+    expect(!r.ok && r.error).toMatch(/no vende publicidad/);
+  });
+
   it('cliente, agencia y cuotas válidos', async () => {
     const aviso = { producto: 'EL_CONSTRUCTOR', edicionId: cat.quincenal.id, medidaId: await cat.medida('EL_CONSTRUCTOR', 'oc') };
     const sinRol = await db.contacto.create({ data: { razonSocial: 'Prospecto', claveNombre: 'prospecto', roles: [] } });

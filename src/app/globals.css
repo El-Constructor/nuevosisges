@@ -125,7 +125,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 .kpi strong { font-size: 1.5rem; font-family: var(--font-caslon), Georgia, serif; font-weight: 400; color: var(--accent); }
 .kpi span { color: var(--muted); font-size: .8rem; }
 @media print { .barra, .no-imprimir { display: none !important; } body { background: #fff; } .panel { border: 0; padding: 0; } }
-.fila-productor { display: grid; grid-template-columns: minmax(140px, 1.4fr) 70px repeat(4, 90px) 90px 70px auto; gap: 8px; align-items: center; padding: 8px 10px; }
+.fila-productor { display: grid; grid-template-columns: minmax(130px, 1.3fr) 120px 60px repeat(4, 86px) 80px 64px auto; gap: 8px; align-items: center; padding: 8px 10px; }
 .fila-productor input[type=number] { text-align: right; }
 @media (max-width: 900px) { .fila-productor { grid-template-columns: 1fr 1fr; } }
 .fila-productor + .fila-productor { border-top: 1px solid var(--line); }

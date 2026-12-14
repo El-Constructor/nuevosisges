@@ -56,7 +56,7 @@ describe('tarifario, ediciones y productores', () => {
     const r = await crearProductor('Carolina', yo);
     if (!r.ok) throw new Error(r.error);
     expect((await crearProductor('carolina', yo)).ok).toBe(false);
-    const datos = { nombre: 'Carolina', generaComision: true, porcentaje: 15, suscVenta: 3, suscCobranza: 1, suscDebito: 4, activo: true };
+    const datos = { nombre: 'Carolina', generaComision: true, vendePublicidad: false, vendeSuscripciones: true, porcentaje: 15, suscVenta: 3, suscCobranza: 1, suscDebito: 4, activo: true };
     expect((await modificarProductor(r.valor.id, datos, yo)).ok).toBe(true);
     expect((await modificarProductor(r.valor.id, { ...datos, suscDebito: 80 }, yo)).ok).toBe(false);
     expect((await modificarProductor(r.valor.id, { ...datos, activo: false }, yo)).ok).toBe(true);

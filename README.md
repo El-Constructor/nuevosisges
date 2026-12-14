@@ -42,8 +42,8 @@ Sistema de gestión de **Elco Editores** (El Constructor y Área Urbana). Reempl
 - **Planilla de edición:** ocupación, módulos, importe, avisos, resumen por productor y por tipo de aviso, y copiar para Excel.
 - **Ediciones y fechas:** diciembre de 2026 y calendario 2027 cargados (especiales «a confirmar»), con feriados marcados. Se agregan y modifican desde la pantalla.
 - **Tarifario:** versiones con fecha de vigencia; nueva versión con aumento redondeado a $ 1.000; los precios de una versión se corrigen mientras ninguna OP la use (permiso «Cambiar precios»).
-- **Productores:** comisión de publicidad y de suscripciones (venta, cobranza y débito), activar y desactivar.
-- **Numeración de OP:** para seguir la de SisGes, `OP_PROXIMO_NUMERO=<número> npm run db:seed`.
+- **Productores:** qué vende cada uno (publicidad y/o suscripciones: solo los de publicidad aparecen en las OP; Carolina vende solo suscripciones), comisión de publicidad y de suscripciones (venta, cobranza y débito), activar y desactivar.
+- **Numeración de OP:** sigue la de SisGes: la última fue la 13153, así que la primera del sistema nuevo es la 13154 (la carga `npm run db:seed`).
 
 ## Importar contactos desde SisGes
 
