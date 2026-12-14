@@ -116,3 +116,21 @@ describe('búsqueda del documento en SisGes', () => {
     expect(buscarEnSisges('Otra Ejemplo', [], candidatos)).toBeNull();
   });
 });
+
+import { candidatosColppy } from '@/lib/importacion/suscriptores';
+import { leerTabla } from '@/lib/importacion/leer';
+
+describe('clientes de Colppy', () => {
+  // Títulos reales del listado de clientes de Colppy; datos inventados.
+  const texto = [
+    'Razón Social\tNombre Fantasia\tCiudad\tCondición IVA\tCUIT\tEmail\tDNI\tEmail de Contacto 1\tEmail de Contacto 2',
+    'EMPRESA EJEMPLO S.A.\tEjemplo\tRosario\tResponsable Inscripto\t30-99999901-4\tinfo@ejemplo.com.ar\t\t\t',
+    'PEREZ MARIANA\t\tCórdoba\tConsumidor Final\t\t\t28456789\tmariana@ejemplo.com\t',
+  ].join('\n');
+
+  it('toma CUIT, o DNI si no hay CUIT, la condición de IVA y todos los mails', () => {
+    const c = candidatosColppy(leerTabla(texto));
+    expect(c[0]).toMatchObject({ idContacto: null, razonSocial: 'EMPRESA EJEMPLO S.A.', documento: '30999999014', condicionIva: 'RESPONSABLE_INSCRIPTO', emails: ['info@ejemplo.com.ar'] });
+    expect(c[1]).toMatchObject({ documento: '28456789', condicionIva: 'CONSUMIDOR_FINAL', emails: ['mariana@ejemplo.com'] });
+  });
+});

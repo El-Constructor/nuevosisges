@@ -48,12 +48,14 @@ No se importa todo: solo los contactos con actividad reciente. El criterio se el
 
 ## Importar los suscriptores actuales (planilla de Drive)
 
-1. En Drive, abrir **PLANILLA_suscriptores tradicionales_DEBITOS_MARCADOS** → Archivo → Descargar → Microsoft Excel (.xlsx). Guardarlo en la máquina del sistema nuevo, **no en el repositorio**.
-2. Ver el informe sin importar nada. Con `--sisges` busca el CUIT/DNI de cada uno en la exportación de SisGes:
+1. Los tres archivos (planilla, clientes de Colppy y exportación de SisGes) tienen datos de clientes: se copian a una carpeta del servidor solo para importar y después se borran. Nunca por mail ni a GitHub.
+2. En Drive, abrir **PLANILLA_suscriptores tradicionales_DEBITOS_MARCADOS** → Archivo → Descargar → Microsoft Excel (.xlsx). Guardarlo en la máquina del sistema nuevo, **no en el repositorio**.
+3. Ver el informe sin importar nada. Con `--sisges` busca el CUIT/DNI de cada uno en la exportación de SisGes:
    ```bash
-   npm run importar:suscriptores -- --archivo ruta/planilla.xlsx --sisges ruta/a/exportacion
+   npm run importar:suscriptores -- --archivo ruta/planilla.xlsx --sisges ruta/a/exportacion --colppy ruta/clientes-colppy.xlsx
    ```
-3. Revisar `informe-suscriptores.txt` (queda al lado del Excel) y, si está bien, repetir con `--confirmar`.
+   `--colppy` es el listado de clientes descargado de Colppy (Excel o CSV): a los que no aparecen en SisGes, o aparecen sin documento, les completa el CUIT (o DNI) y la condición de IVA.
+4. Revisar `informe-suscriptores.txt` (queda al lado del Excel) y, si está bien, repetir con `--confirmar`.
 
 Reglas: lee las pestañas TRADICIONALES (transferencia) y DÉBITOS (Mercado Pago). Forma de entrega por el color de la fila: amarillo, moto; azul fuerte, Correo Argentino; el resto, Gestiones Globales. ELCO ANUAL es el Periódico Anual; los bianuales siguen hasta vencer y al renovar pasan a anual. Productora: Carolina. Si el contacto ya existe, le suma el rol de suscriptor. Se puede volver a correr sin duplicar.
 
