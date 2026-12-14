@@ -79,3 +79,8 @@ input[type=search], input[type=number] { width: 100%; padding: 9px 10px; border:
 .historial td { vertical-align: top; }
 .boton.peligro { background: var(--bad); border-color: var(--bad); color: #fff; }
 .boton:disabled { opacity: .45; cursor: not-allowed; }
+.pestanas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.pestanas a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--fg); background: var(--surface); font-size: .88rem; }
+.pestanas a b { color: var(--muted); font-weight: 600; margin-left: 4px; }
+.pestanas a[aria-current=page] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.pestanas a[aria-current=page] b { color: var(--accent-fg); }

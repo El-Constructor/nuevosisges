@@ -9,6 +9,7 @@
 import { PrismaClient } from '@prisma/client';
 import { NIVELES_INICIALES } from '../src/lib/permisos';
 import { GRUPOS_FIJOS } from '../src/lib/contactos/etiquetas';
+import { PLANES_INICIALES } from '../src/lib/suscripciones/planes';
 import { cifrarClave, generarClaveProvisoria, problemaConClave } from '../src/lib/clave';
 
 const db = new PrismaClient();
@@ -29,9 +30,19 @@ async function main() {
     { nombre: 'Gerencia', generaComision: false },
     { nombre: 'Romina', generaComision: true },
     { nombre: 'Elco', generaComision: false },
+    { nombre: 'Carolina', generaComision: true }, // suscripciones
   ];
   for (const p of productores) await db.productor.upsert({ where: { nombre: p.nombre }, update: {}, create: p });
   console.log(`Productores: ${productores.map((p) => p.nombre).join(', ')}.`);
+
+  for (const { precios, ...plan } of PLANES_INICIALES) {
+    const p = await db.plan.upsert({ where: { clave: plan.clave }, update: {}, create: { ...plan, producto: plan.producto } });
+    for (const v of precios) {
+      const desde = new Date(`${v.desde}T00:00:00Z`);
+      await db.precioPlan.upsert({ where: { planId_desde: { planId: p.id, desde } }, update: {}, create: { planId: p.id, desde, precio: v.precio } });
+    }
+  }
+  console.log(`Planes: ${PLANES_INICIALES.map((p) => p.nombre).join(', ')}.`);
 
   const login = (process.env.SEED_ADMIN_LOGIN ?? '').trim().toUpperCase();
   if (!login) {

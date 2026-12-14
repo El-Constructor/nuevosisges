@@ -15,7 +15,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
-    "importar:sisges": "tsx scripts/importar-sisges.ts"
+    "importar:sisges": "tsx scripts/importar-sisges.ts",
+    "importar:suscriptores": "tsx scripts/importar-suscriptores.ts"
   },
   "engines": {
     "node": ">=20"
@@ -23,6 +24,7 @@
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^2.4.3",
+    "exceljs": "^4.4.0",
     "next": "^15.5.29",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

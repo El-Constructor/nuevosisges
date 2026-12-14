@@ -1,6 +1,7 @@
 // Sistema de gestión de Elco Editores.
 // Etapa 0: usuarios, niveles de permiso, sesiones, control horario e historial de cambios.
 // Etapa 1: contactos, grupos y productores.
+// Etapa 3 (adelantada): planes y suscripciones, para importar los suscriptores actuales.
 // Convenciones: tablas y campos en español, en singular; fechas en UTC.
 
 generator client {
@@ -134,15 +135,16 @@ enum FormaEntrega {
 
 /// Quien cierra la venta. Hoy: Gerencia, Romina y Elco.
 model Productor {
-  id             Int        @id @default(autoincrement())
-  nombre         String     @unique
+  id             Int           @id @default(autoincrement())
+  nombre         String        @unique
   /// Si genera comisión (Gerencia no; Elco es opcional).
-  generaComision Boolean    @default(false)
+  generaComision Boolean       @default(false)
   /// Porcentaje de comisión sobre lo cobrado en el mes.
-  porcentaje     Decimal    @default(15) @db.Decimal(5, 2)
-  activo         Boolean    @default(true)
+  porcentaje     Decimal       @default(15) @db.Decimal(5, 2)
+  activo         Boolean       @default(true)
   contactos      Contacto[]
-  creadoEn       DateTime   @default(now())
+  suscripciones  Suscripcion[]
+  creadoEn       DateTime      @default(now())
 
   @@map("productor")
 }
@@ -181,6 +183,7 @@ model Contacto {
   productorId       Int?
   activo            Boolean         @default(true)
   grupos            ContactoGrupo[]
+  suscripciones     Suscripcion[]
   /// Trazabilidad con SisGes: C_IDCON y los CL_ID de la tabla CLIENTES.
   sisgesIdContacto  Int?            @unique
   sisgesIdsCliente  Int[]
@@ -220,4 +223,79 @@ model ContactoGrupo {
   @@id([contactoId, grupoId])
   @@index([grupoId])
   @@map("contacto_grupo")
+}
+
+// ───────────────────────── Suscripciones ─────────────────────────
+
+enum Producto {
+  EL_CONSTRUCTOR
+  AREA_URBANA
+}
+
+enum ModalidadPago {
+  /// Se renueva sola: cobra Mercado Pago.
+  DEBITO
+  /// Se llama un mes antes y paga por transferencia.
+  TRANSFERENCIA
+}
+
+/// Plan de suscripción. Los precios cambian por versión con fecha (en enero).
+model Plan {
+  id            Int           @id @default(autoincrement())
+  /// Clave fija para el código: combo-mensual, periodico-anual, etc.
+  clave         String        @unique
+  nombre        String
+  producto      Producto
+  /// Duración en meses. 0 = ejemplar suelto.
+  meses         Int
+  /// Incluye la versión digital.
+  digital       Boolean       @default(false)
+  /// false = ya no se vende (por ejemplo, el bianual): las vigentes siguen hasta vencer.
+  seVende       Boolean       @default(true)
+  /// Plan al que pasa al renovar, si no se vende más.
+  renuevaComo   String?
+  precios       PrecioPlan[]
+  suscripciones Suscripcion[]
+
+  @@map("plan")
+}
+
+model PrecioPlan {
+  id     Int      @id @default(autoincrement())
+  plan   Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  planId Int
+  desde  DateTime @db.Date
+  /// Precio final (las suscripciones se facturan exentas de IVA).
+  precio Decimal  @db.Decimal(12, 2)
+
+  @@unique([planId, desde])
+  @@map("precio_plan")
+}
+
+model Suscripcion {
+  id            Int           @id @default(autoincrement())
+  contacto      Contacto      @relation(fields: [contactoId], references: [id])
+  contactoId    Int
+  plan          Plan          @relation(fields: [planId], references: [id])
+  planId        Int
+  modalidad     ModalidadPago
+  /// Inicio del período actual (estimado para las importadas de la planilla).
+  desde         DateTime?     @db.Date
+  /// Fin del período actual. En débito mensual, la fecha del próximo cobro.
+  vencimiento   DateTime      @db.Date
+  ejemplares    Int           @default(1)
+  productor     Productor?    @relation(fields: [productorId], references: [id])
+  productorId   Int?
+  /// Fecha de baja confirmada. Sin baja = sigue (aunque esté vencida, hasta que se confirme).
+  baja          DateTime?     @db.Date
+  motivoBaja    String?
+  observaciones String?
+  /// De dónde salió: "planilla" para las importadas.
+  origen        String?
+  creadoEn      DateTime      @default(now())
+  actualizadoEn DateTime      @updatedAt
+
+  @@index([vencimiento])
+  @@index([contactoId])
+  @@map("suscripcion")
 }

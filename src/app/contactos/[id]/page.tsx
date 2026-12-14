@@ -8,18 +8,21 @@ import type { DetalleCambio } from '@/lib/cambios';
 import { FichaContacto } from '../FichaContacto';
 import { BotonEliminar } from './BotonEliminar';
 import { aValores, contactoParaFicha, fechaHora, opcionesFicha } from '../datos';
+import { estadoSuscripcion, ESTADOS, hoyArgentina } from '@/lib/suscripciones/estado';
 
 export default async function Contacto({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const yo = await requerirUsuario({ seccion: 'contactos' });
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const q = await searchParams;
-  const [c, opciones, historial, noEliminar] = await Promise.all([
+  const [c, opciones, historial, noEliminar, suscripciones] = await Promise.all([
     contactoParaFicha(id),
     opcionesFicha(),
     db.cambio.findMany({ where: { entidad: 'contacto', entidadId: String(id) }, orderBy: { fecha: 'desc' }, take: 100, include: { usuario: { select: { login: true } } } }),
     motivoNoEliminar(id),
+    db.suscripcion.findMany({ where: { contactoId: id }, include: { plan: true }, orderBy: { vencimiento: 'desc' } }),
   ]);
+  const hoy = hoyArgentina();
   if (!c) notFound();
 
   return (
@@ -44,6 +47,29 @@ export default async function Contacto({ params, searchParams }: { params: Promi
             {noEliminar ? <p className="muted chico">{noEliminar}</p> : <BotonEliminar id={c.id} nombre={c.razonSocial} />}
           </div>
         </section>
+
+        {suscripciones.length > 0 && (
+          <section className="panel">
+            <h2>Suscripciones</h2>
+            <div className="tabla" style={{ marginTop: 12 }}>
+              <table>
+                <thead><tr><th>Plan</th><th>Pago</th><th>Desde</th><th>Vence</th><th>Estado</th></tr></thead>
+                <tbody>
+                  {suscripciones.map((s) => (
+                    <tr key={s.id}>
+                      <td>{s.plan.nombre}{s.observaciones && <><br /><span className="chico" style={{ color: 'var(--warn)' }}>{s.observaciones}</span></>}</td>
+                      <td className="chico">{s.modalidad === 'DEBITO' ? 'Débito' : 'Transferencia'}</td>
+                      <td className="chico">{s.desde ? s.desde.toISOString().slice(0, 10).split('-').reverse().join('/') : '—'}</td>
+                      <td>{s.vencimiento.toISOString().slice(0, 10).split('-').reverse().join('/')}</td>
+                      <td>{ESTADOS.find((e) => e.valor === estadoSuscripcion(s, hoy))?.nombre}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="chico" style={{ marginTop: 8 }}><Link href="/suscripciones">Ver todas las suscripciones</Link></p>
+          </section>
+        )}
 
         <section className="panel">
           <h2>Historial de cambios</h2>

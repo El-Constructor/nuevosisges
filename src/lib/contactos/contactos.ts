@@ -203,7 +203,9 @@ export async function motivoNoEliminar(id: number): Promise<string | null> {
   const c = await db.contacto.findUnique({ where: { id }, select: { movimientosSisges: true } });
   if (!c) return 'El contacto no existe.';
   if (c.movimientosSisges > 0) return `No se puede eliminar: tiene ${c.movimientosSisges} órdenes en SisGes. Podés marcarlo como inactivo.`;
-  // Etapas siguientes: OP, suscripciones y cuenta corriente también impiden eliminar.
+  const suscripciones = await db.suscripcion.count({ where: { contactoId: id } });
+  if (suscripciones > 0) return `No se puede eliminar: tiene ${suscripciones === 1 ? 'una suscripción' : `${suscripciones} suscripciones`}. Podés marcarlo como inactivo.`;
+  // Etapas siguientes: OP y cuenta corriente también impiden eliminar.
   return null;
 }
 
@@ -239,6 +241,7 @@ export async function unirContactos(conservarId: number, eliminarId: number, usu
   const gruposNuevos = x.grupos.map((g) => g.grupoId).filter((g) => !k.grupos.some((kg) => kg.grupoId === g));
 
   await db.$transaction(async (tx) => {
+    await tx.suscripcion.updateMany({ where: { contactoId: x.id }, data: { contactoId: k.id } });
     await tx.contacto.delete({ where: { id: x.id } });
     await tx.contacto.update({
       where: { id: k.id },

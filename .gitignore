@@ -11,3 +11,5 @@ coverage/
 exportacion/
 scripts/sisges/exportacion/
 informe-importacion.txt
+*.xlsx
+informe-suscriptores.txt

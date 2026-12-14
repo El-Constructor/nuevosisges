@@ -13,7 +13,7 @@ Sistema de gestión de **Elco Editores** (El Constructor y Área Urbana). Reempl
 | 0 | Base: ingreso seguro, usuarios, niveles, control horario, historial de cambios | ✅ hecha |
 | 1 | Contactos (ficha única, roles, grupos, duplicados) y migración desde SisGes | ✅ hecha (falta correr la importación real) |
 | 2 | Publicidad: tarifario, OP, planilla de edición | pendiente |
-| 3 | Suscripciones y expedición | pendiente |
+| 3 | Suscripciones y expedición | en curso: planes, suscripciones e importación de la planilla |
 | 4 | Colppy: facturación y cobranzas | pendiente |
 | 5 | Comisiones y mailing | pendiente |
 | 6 | Uso en paralelo con SisGes y puesta en marcha | pendiente |
@@ -45,6 +45,17 @@ No se importa todo: solo los contactos con actividad reciente. El criterio se el
    ```
    Trae los contactos con órdenes (de publicidad o suscripción) desde esa fecha, los dados de alta desde esa fecha y los de PROSPECTOS, COLABORADORES y ACUERDOS CÁMARAS. `--sin-altas` y `--sin-grupos` los dejan afuera.
 3. Si el informe está bien, repetir con `--confirmar`. Se puede volver a correr: lo ya importado no se toca.
+
+## Importar los suscriptores actuales (planilla de Drive)
+
+1. En Drive, abrir **PLANILLA_suscriptores tradicionales_DEBITOS_MARCADOS** → Archivo → Descargar → Microsoft Excel (.xlsx). Guardarlo en la máquina del sistema nuevo, **no en el repositorio**.
+2. Ver el informe sin importar nada. Con `--sisges` busca el CUIT/DNI de cada uno en la exportación de SisGes:
+   ```bash
+   npm run importar:suscriptores -- --archivo ruta/planilla.xlsx --sisges ruta/a/exportacion
+   ```
+3. Revisar `informe-suscriptores.txt` (queda al lado del Excel) y, si está bien, repetir con `--confirmar`.
+
+Reglas: lee las pestañas TRADICIONALES (transferencia) y DÉBITOS (Mercado Pago). Forma de entrega por el color de la fila: amarillo, moto; azul fuerte, Correo Argentino; el resto, Gestiones Globales. ELCO ANUAL es el Periódico Anual; los bianuales siguen hasta vencer y al renovar pasan a anual. Productora: Carolina. Si el contacto ya existe, le suma el rol de suscriptor. Se puede volver a correr sin duplicar.
 
 ## Para programar
 
